@@ -3,14 +3,7 @@
 // module from in-memory bytes, then wire the instance into the glue.
 import * as bg from "lwk_wasm/lwk_wasm_bg.js";
 import { wasmBase64 } from "./wasm-inline.js";
-
-function base64ToBytes(b64) {
-  const bin = atob(b64);
-  const len = bin.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
+import { base64ToBytes } from "./encoding.js";
 
 let ready = null;
 

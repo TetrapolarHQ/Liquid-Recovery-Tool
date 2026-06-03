@@ -7,36 +7,19 @@
 //
 // We only need two standard per-input fields (their key types match Bitcoin
 // PSBT; Elements-specific data lives under proprietary 0xfc keys we ignore):
-//   0x02  PSBT_IN_PARTIAL_SIG     key = 0x02 || pubkey, value = DER sig || sighash byte
+//   0x02  PSBT_IN_PARTIAL_SIG      key = 0x02 || pubkey, value = DER sig || sighash byte
 //   0x06  PSBT_IN_BIP32_DERIVATION key = 0x06 || pubkey, value = 4-byte fingerprint || path
 //
 // This lets us count partial signatures per input and detect which inputs carry
 // a given master-fingerprint's key-origin — entirely offline, no descriptor.
 
+import { base64ToBytes, bytesToHex } from "./encoding.js";
+
 const PSET_MAGIC = [0x70, 0x73, 0x65, 0x74, 0xff];
 
-function base64ToBytes(b64) {
-  const bin = atob(b64);
-  const len = bin.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
-
-export function bytesToHex(b) {
-  let s = "";
-  for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, "0");
-  return s;
-}
-
-export function hexToBytes(hex) {
-  const clean = hex.trim().toLowerCase();
-  const out = new Uint8Array(clean.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = parseInt(clean.substr(i * 2, 2), 16);
-  }
-  return out;
-}
+const KEY_PARTIAL_SIG = 0x02;
+const KEY_BIP32_DERIVATION = 0x06;
+const KEY_GLOBAL_INPUT_COUNT = 0x04;
 
 class Cursor {
   constructor(bytes) {
@@ -74,6 +57,8 @@ class Cursor {
   }
 }
 
+// Walks one map, invoking onRecord(key, val) for each record until the
+// terminating 0x00 key length.
 function readMap(cur, onRecord) {
   for (;;) {
     const keyLen = cur.compactSize();
@@ -85,28 +70,29 @@ function readMap(cur, onRecord) {
   }
 }
 
+// Reads the magic bytes and the global map, returning the global input count if
+// the PSET declared one (else null). Leaves the cursor at the first input map.
+function readHeader(cur) {
+  const magic = cur.take(5);
+  for (let i = 0; i < 5; i++) {
+    if (magic[i] !== PSET_MAGIC[i]) throw new Error("Not a valid Liquid PSET (bad magic bytes).");
+  }
+  let globalInputCount = null;
+  readMap(cur, (key, val) => {
+    if (key.length >= 1 && key[0] === KEY_GLOBAL_INPUT_COUNT) {
+      globalInputCount = new Cursor(val).compactSize();
+    }
+  });
+  return globalInputCount;
+}
+
 // Parses the input maps of a PSET.
 // fpBytes: 4-byte master fingerprint to match (Uint8Array) or null.
 // inputCount: authoritative number of inputs (e.g. from lwk pset.inputs().length).
 // Returns array of { partialSigs: string[] (hex values), hasKeyOrigin: boolean }.
 export function inspectPsetInputs(b64, fpBytes, inputCount) {
-  const bytes = base64ToBytes(b64.replace(/\s+/g, ""));
-  const cur = new Cursor(bytes);
-
-  const magic = cur.take(5);
-  for (let i = 0; i < 5; i++) {
-    if (magic[i] !== PSET_MAGIC[i]) {
-      throw new Error("Not a valid Liquid PSET (bad magic bytes).");
-    }
-  }
-
-  // Global map — read the input count if present, then skip the rest.
-  let globalInputCount = null;
-  readMap(cur, (key, val) => {
-    if (key.length >= 1 && key[0] === 0x04) {
-      globalInputCount = new Cursor(val).compactSize();
-    }
-  });
+  const cur = new Cursor(base64ToBytes(b64));
+  const globalInputCount = readHeader(cur);
 
   const n = inputCount != null ? inputCount : globalInputCount;
   if (n == null) throw new Error("PSET parse: cannot determine input count.");
@@ -116,22 +102,23 @@ export function inspectPsetInputs(b64, fpBytes, inputCount) {
     const partialSigs = [];
     let hasKeyOrigin = false;
     readMap(cur, (key, val) => {
-      const ktype = key[0];
-      if (ktype === 0x02) {
+      if (key[0] === KEY_PARTIAL_SIG) {
         partialSigs.push(bytesToHex(val));
-      } else if (ktype === 0x06 && fpBytes) {
-        if (
-          val.length >= 4 &&
-          val[0] === fpBytes[0] &&
-          val[1] === fpBytes[1] &&
-          val[2] === fpBytes[2] &&
-          val[3] === fpBytes[3]
-        ) {
-          hasKeyOrigin = true;
-        }
+      } else if (key[0] === KEY_BIP32_DERIVATION && fpBytes && matchesFingerprint(val, fpBytes)) {
+        hasKeyOrigin = true;
       }
     });
     inputs.push({ partialSigs, hasKeyOrigin });
   }
   return inputs;
+}
+
+function matchesFingerprint(val, fpBytes) {
+  return (
+    val.length >= 4 &&
+    val[0] === fpBytes[0] &&
+    val[1] === fpBytes[1] &&
+    val[2] === fpBytes[2] &&
+    val[3] === fpBytes[3]
+  );
 }
