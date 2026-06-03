@@ -1,1 +1,2 @@
 - [lwk_wasm single-file offline signer](lwk-wasm-singlefile.md) — lwk_wasm 0.17.2 constraints (no BIP39 passphrase, psetDetails needs descriptor) + how to base64-inline the WASM into one offline HTML, plus descriptor-free PSET parsing.
+- [lwk_wasm in a served Vite app + recovery flow](recovery-tool-lwk-browser.md) — browser wasm load via `?url`+manual instantiate (NOT base64-inline), and the descriptor-merge/scan/sweep/combine flow for 2-of-2 Liquid escrow recovery.

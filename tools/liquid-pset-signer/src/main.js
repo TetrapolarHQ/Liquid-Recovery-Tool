@@ -40,12 +40,12 @@ function esc(s) {
 // --- status line builders ---------------------------------------------------
 
 function kvFingerprint(fp) {
-  return `<div class="kv">TP fingerprint: <code>${esc(fp)}</code></div>`;
+  return `<div class="kv">Your key fingerprint: <code>${esc(fp)}</code></div>`;
 }
 
 function kvPassphrase(entered) {
   return entered
-    ? `<div class="kv warn">A passphrase was entered. This signing engine derives keys from the mnemonic only and does <strong>not</strong> apply a BIP39 passphrase &mdash; confirm the fingerprint above matches TP's expected key.</div>`
+    ? `<div class="kv warn">A passphrase was entered. This signing engine derives keys from the mnemonic only and does <strong>not</strong> apply a BIP39 passphrase &mdash; confirm the fingerprint above matches your expected key.</div>`
     : "";
 }
 
@@ -57,7 +57,7 @@ function kvDescriptor(check) {
   return (
     `<div class="kv">Descriptor check &mdash; signed: <code>${esc(check.has.join(", ") || "none")}</code>` +
     ` &middot; still missing: <code>${esc(check.missing.join(", ") || "none")}</code>` +
-    ` &middot; TP present: <strong>${check.hasTp ? "yes" : "no"}</strong></div>`
+    ` &middot; your key present: <strong>${check.hasMine ? "yes" : "no"}</strong></div>`
   );
 }
 
@@ -73,7 +73,7 @@ function render(result, passphraseEntered) {
       hideOutput();
       setStatus(
         "error",
-        `<strong>Zero inputs carry TP's key-origin.</strong> Nothing was signed. This PSET does not embed TP's fingerprint (<code>${esc(result.fingerprint)}</code>) on any input &mdash; that is an upstream coordinator issue, not a tool error.` +
+        `<strong>Zero inputs carry your key's origin.</strong> Nothing was signed. This PSET does not embed your fingerprint (<code>${esc(result.fingerprint)}</code>) on any input &mdash; check you loaded the right seed for this wallet.` +
           fp +
           pass,
       );
@@ -83,7 +83,7 @@ function render(result, passphraseEntered) {
       showOutput(result.signedB64);
       setStatus(
         "warn",
-        `<strong>No new signatures added.</strong> TP's key-origin is present on ${result.matching} input(s), but the PSET already contains TP's signature (or no further signing was possible). The PSET below is unchanged.` +
+        `<strong>No new signatures added.</strong> Your key's origin is present on ${result.matching} input(s), but the PSET already contains your signature (or no further signing was possible). The PSET below is unchanged.` +
           fp +
           pass +
           desc,
@@ -104,7 +104,7 @@ function render(result, passphraseEntered) {
       showOutput(result.signedB64);
       setStatus(
         "ok",
-        `<strong>Signed ${result.signedInputs} input(s)</strong> carrying TP's key-origin (${result.matching} matched).` +
+        `<strong>Signed ${result.signedInputs} input(s)</strong> carrying your key's origin (${result.matching} matched).` +
           fp +
           `<div class="kv ok">All ${result.signedInputs} new signature(s) are SIGHASH_ALL.</div>` +
           pass +

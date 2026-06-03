@@ -1,6 +1,8 @@
 # Tetrapolar Tools
 
-Offline tooling for Tetrapolar's Liquid (L-USDT) 2-of-3 multisig escrow. Currently: a single-file HTML PSET signer for Tetrapolar's service key.
+Tooling for Tetrapolar's Liquid (L-USDT) 2-of-3 multisig escrow:
+- A generic offline single-file HTML PSET signer (signs with ANY cosigner's seed — TP, buyer, or seller).
+- An online buyer/seller recovery web app (`artifacts/recovery-tool`) for self-recovering escrow funds via the 2-of-2 buyer+seller path when TP is unavailable.
 
 ## Run & Operate
 
@@ -28,6 +30,11 @@ Offline tooling for Tetrapolar's Liquid (L-USDT) 2-of-3 multisig escrow. Current
   - `src/pset-inspect.js` — descriptor-free PSET parser (counts partial sigs, detects key-origin)
   - `scripts/gen-wasm-inline.mjs` — emits `src/wasm-inline.js` (base64 of `lwk_wasm_bg.wasm`)
   - Build: `pnpm --filter @workspace/liquid-pset-signer run bundle` → `dist/index.html`
+  - Now party-neutral: copy/labels say "your key/seed"; logic keys off the signer's own fingerprint (`hasMine`).
+- `artifacts/recovery-tool/` — online buyer/seller recovery web app (react-vite artifact, served at `/`)
+  - `src/lib/recovery.ts` — all escrow logic: descriptor normalization (raw or JSON backup → multipath), live scan, full-sweep PSET build, combine→finalize→broadcast. Single in-memory session.
+  - `src/lib/lwk.ts` — browser `lwk_wasm` loader: Vite `?url` asset + manual `WebAssembly.instantiate` into the `_bg.js` glue (base-path/GitHub-Pages safe).
+  - `src/App.tsx` — 4-step wizard UI; `public/offline-signer.html` is the copied signer build.
 
 ## Architecture decisions
 
@@ -37,7 +44,13 @@ Offline tooling for Tetrapolar's Liquid (L-USDT) 2-of-3 multisig escrow. Current
 
 ## Product
 
-A pure "PSET in → signed PSET out" tool for Tetrapolar's escrow service key: paste a BIP39 mnemonic and a Liquid PSET, click Sign, copy back the PSET with TP's partial SIGHASH_ALL signature(s). It reports TP's fingerprint and the signed-input count, and errors loudly if no input carries TP's key-origin. It never finalizes, combines, broadcasts, blinds, or touches the network.
+Two tools for Tetrapolar's Liquid (L-USDT) 2-of-3 escrow:
+
+1. **Offline signer** (`tools/liquid-pset-signer`) — a pure "PSET in → signed PSET out" tool for ANY cosigner (TP, buyer, or seller). Paste a BIP39 mnemonic and a Liquid PSET, click Sign, copy back the PSET with your partial SIGHASH_ALL signature(s). Reports your fingerprint and the signed-input count, and errors loudly if no input carries your key-origin. Never finalizes, combines, broadcasts, blinds, or touches the network.
+
+2. **Recovery tool** (`artifacts/recovery-tool`) — an online, static, normie-friendly web app for the buyer+seller to self-recover escrow funds when TP is unavailable, using only the primary 2-of-2 path (no third key, no timelock). Steps: import descriptor/backup → scan (balance/UTXOs) → enter receiving address → build sweep PSET → (download offline signer, both parties sign) → combine 2 signed PSETs → broadcast. In-memory only, "Clear everything" button, overridable Esplora endpoint, loud errors. The only network calls are scan + broadcast.
+
+**Out of scope** for the recovery tool: the 2-of-3 dispute branch and the timelock recovery branch (`after(3913324)`).
 
 ## User preferences
 

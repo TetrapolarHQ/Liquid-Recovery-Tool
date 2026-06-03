@@ -4,8 +4,8 @@
 //
 // Throws an Error for invalid inputs (empty/invalid mnemonic or PSET). All
 // expected outcomes are returned as a result with a discriminating `kind`:
-//   "no-key-origin"   no input carries TP's fingerprint — nothing signed.
-//   "no-new-sigs"     TP matched but no new signature was added (already signed).
+//   "no-key-origin"   no input carries your fingerprint — nothing signed.
+//   "no-new-sigs"     your key matched but no new signature was added (already signed).
 //   "non-sighash-all" a new signature was not SIGHASH_ALL — output discarded.
 //   "signed"          one or more inputs newly signed with SIGHASH_ALL.
 
@@ -18,7 +18,7 @@ const SIGHASH_ALL_SUFFIX = "01";
 export function signPset(lwk, { mnemonicStr, descriptorStr, psetIn }) {
   const { Mnemonic, Network, Signer, Pset } = lwk;
 
-  if (!mnemonicStr) throw new Error("Enter Tetrapolar's BIP39 mnemonic.");
+  if (!mnemonicStr) throw new Error("Enter your BIP39 mnemonic (seed).");
   if (!psetIn) throw new Error("Paste the Liquid PSET (base64) to sign.");
 
   const network = Network.mainnet();
@@ -46,7 +46,7 @@ export function signPset(lwk, { mnemonicStr, descriptorStr, psetIn }) {
   const before = inspectPsetInputs(psetIn, fpBytes, inputCount);
   const matching = before.filter((i) => i.hasKeyOrigin).length;
 
-  // Hard requirement: if no input carries TP's key-origin, never sign.
+  // Hard requirement: if no input carries your key-origin, never sign.
   if (matching === 0) {
     return { kind: "no-key-origin", fingerprint, matching: 0, signedB64: null, descriptorCheck: null };
   }
@@ -99,7 +99,7 @@ function diffSignatures(before, after) {
 
 // Optional independent cross-check using lwk's own descriptor-aware engine.
 // Returns null when no descriptor was supplied, { ok: true, has, missing,
-// hasTp } on success, or { ok: false, error } if the descriptor can't be applied.
+// hasMine } on success, or { ok: false, error } if the descriptor can't be applied.
 function crossCheckDescriptor(lwk, { network, descriptorStr, signedB64, fingerprint }) {
   if (!descriptorStr) return null;
   const { Pset, Wollet, WolletDescriptor } = lwk;
@@ -108,7 +108,7 @@ function crossCheckDescriptor(lwk, { network, descriptorStr, signedB64, fingerpr
     const details = wollet.psetDetails(new Pset(signedB64));
     const has = details.fingerprintsHas();
     const missing = details.fingerprintsMissing();
-    return { ok: true, has, missing, hasTp: has.includes(fingerprint) };
+    return { ok: true, has, missing, hasMine: has.includes(fingerprint) };
   } catch (e) {
     return { ok: false, error: e?.message || String(e) };
   }

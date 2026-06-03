@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Offline single-file HTML signer for Liquid PSETs (Tetrapolar service key)",
+  "description": "Offline single-file HTML signer for Liquid PSETs (any cosigner's seed)",
   "scripts": {
     "gen-wasm": "node scripts/gen-wasm-inline.mjs",
     "bundle": "node scripts/gen-wasm-inline.mjs && vite build"

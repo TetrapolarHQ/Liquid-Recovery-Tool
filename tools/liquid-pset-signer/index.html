@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Offline Liquid PSET Signer — Tetrapolar key</title>
+    <title>Offline Liquid PSET Signer</title>
     <style>
       :root {
         --bg: #0f1115;
@@ -105,15 +105,15 @@
   <body>
     <div class="wrap">
       <h1>Offline Liquid PSET Signer</h1>
-      <p class="sub">Tetrapolar service key &middot; 2-of-3 Liquid escrow &middot; PSET in &rarr; signed PSET out</p>
+      <p class="sub">Sign with your key &middot; Liquid escrow multisig &middot; PSET in &rarr; signed PSET out</p>
 
       <div class="airgap">
-        Run this on an <strong>air-gapped / offline</strong> machine. The mnemonic stays in memory
+        Run this on an <strong>air-gapped / offline</strong> machine. Your seed stays in memory
         for this session only &mdash; it is never stored, logged, or transmitted. Reloading the page clears everything.
       </div>
 
       <div class="field">
-        <label for="mnemonic">BIP39 mnemonic (TP seed)</label>
+        <label for="mnemonic">Your BIP39 mnemonic (seed)</label>
         <textarea id="mnemonic" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="word1 word2 word3 ..."></textarea>
       </div>
 
@@ -150,8 +150,8 @@
       </div>
 
       <footer>
-        This tool only adds TP's partial signature(s). It does not finalize, combine, broadcast, blind,
-        derive addresses, or contact any network. Paste the signed PSET back into the escrow admin panel.
+        This tool only adds your partial signature(s). It does not finalize, combine, broadcast, blind,
+        derive addresses, or contact any network. Send the signed PSET back to whoever is coordinating the spend.
       </footer>
     </div>
 
