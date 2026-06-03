@@ -1,0 +1,16 @@
+{
+  "name": "@workspace/liquid-pset-signer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Offline single-file HTML signer for Liquid PSETs (Tetrapolar service key)",
+  "scripts": {
+    "gen-wasm": "node scripts/gen-wasm-inline.mjs",
+    "bundle": "node scripts/gen-wasm-inline.mjs && vite build"
+  },
+  "devDependencies": {
+    "lwk_wasm": "^0.17.2",
+    "vite": "catalog:",
+    "vite-plugin-singlefile": "^2.3.3"
+  }
+}

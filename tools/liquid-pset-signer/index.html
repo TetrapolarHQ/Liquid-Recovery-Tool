@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Offline Liquid PSET Signer — Tetrapolar key</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --panel: #171a21;
+        --border: #2a2f3a;
+        --text: #e6e8ec;
+        --muted: #9aa3b2;
+        --accent: #3ea16f;
+        --accent-press: #318a5e;
+        --error: #e5534b;
+        --warn: #d9a441;
+        --ok: #3ea16f;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        padding: 24px 16px 64px;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      .sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+      .airgap {
+        border: 1px solid #5a3a1a;
+        background: #2a1d0e;
+        color: #f0c987;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 13px;
+        margin-bottom: 18px;
+      }
+      .field { margin-bottom: 14px; }
+      label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+      label .opt { color: #6f7787; }
+      input[type="text"], input[type="password"], textarea {
+        width: 100%;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-family: var(--mono);
+        font-size: 13px;
+        resize: vertical;
+      }
+      input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+      textarea { min-height: 96px; }
+      textarea.tall { min-height: 130px; }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; }
+      .row .field { flex: 1 1 240px; }
+      .actions { display: flex; gap: 10px; align-items: center; margin: 6px 0 16px; }
+      button {
+        background: var(--accent);
+        color: #06140d;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover { background: var(--accent-press); }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button.ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+      }
+      button.ghost:hover { color: var(--text); background: #1c2029; }
+      .status {
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        margin-bottom: 16px;
+        word-break: break-word;
+      }
+      .status.muted { color: var(--muted); }
+      .status.ok { border-color: #245c40; background: #11261b; color: #bfe9d0; }
+      .status.warn { border-color: #5a4a1a; background: #251f0e; color: #f0d79a; }
+      .status.error { border-color: #5a2420; background: #2a1110; color: #f3b4b0; }
+      .status .kv { margin-top: 6px; font-size: 12.5px; }
+      .status .kv.warn { color: #f0d79a; }
+      .status .kv.ok { color: #bfe9d0; }
+      code { font-family: var(--mono); background: #00000033; padding: 1px 5px; border-radius: 4px; }
+      .out-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+      .out-head label { margin: 0; }
+      footer { color: #6f7787; font-size: 12px; margin-top: 22px; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Offline Liquid PSET Signer</h1>
+      <p class="sub">Tetrapolar service key &middot; 2-of-3 Liquid escrow &middot; PSET in &rarr; signed PSET out</p>
+
+      <div class="airgap">
+        Run this on an <strong>air-gapped / offline</strong> machine. The mnemonic stays in memory
+        for this session only &mdash; it is never stored, logged, or transmitted. Reloading the page clears everything.
+      </div>
+
+      <div class="field">
+        <label for="mnemonic">BIP39 mnemonic (TP seed)</label>
+        <textarea id="mnemonic" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="word1 word2 word3 ..."></textarea>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="passphrase">Passphrase <span class="opt">(optional)</span></label>
+          <input id="passphrase" type="password" autocomplete="off" placeholder="leave empty if none" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="descriptor">Multisig descriptor <span class="opt">(optional &mdash; enables extra verification)</span></label>
+        <textarea id="descriptor" spellcheck="false" autocomplete="off" placeholder="ct(...,elwsh(multi(2,...)))"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="pset">Liquid PSET (base64)</label>
+        <textarea id="pset" class="tall" spellcheck="false" autocomplete="off" placeholder="cHN...="></textarea>
+      </div>
+
+      <div class="actions">
+        <button id="signBtn">Sign</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+
+      <div id="status" class="status muted">Ready.</div>
+
+      <div id="outputWrap" class="field" style="display: none">
+        <div class="out-head">
+          <label for="output">Signed PSET (base64)</label>
+          <button id="copyBtn" class="ghost">Copy</button>
+        </div>
+        <textarea id="output" class="tall" readonly spellcheck="false"></textarea>
+      </div>
+
+      <footer>
+        This tool only adds TP's partial signature(s). It does not finalize, combine, broadcast, blind,
+        derive addresses, or contact any network. Paste the signed PSET back into the escrow admin panel.
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
-# [Project name]
+# Tetrapolar Tools
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Offline tooling for Tetrapolar's Liquid (L-USDT) 2-of-3 multisig escrow. Currently: a single-file HTML PSET signer for Tetrapolar's service key.
 
 ## Run & Operate
 
@@ -22,15 +22,22 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `tools/liquid-pset-signer/` — offline single-file HTML PSET signer (not an artifact; build-only static output)
+  - `src/main.js` — UI logic and signing/verification flow
+  - `src/lwk-loader.js` — instantiates `lwk_wasm` from the base64-inlined binary
+  - `src/pset-inspect.js` — descriptor-free PSET parser (counts partial sigs, detects key-origin)
+  - `scripts/gen-wasm-inline.mjs` — emits `src/wasm-inline.js` (base64 of `lwk_wasm_bg.wasm`)
+  - Build: `pnpm --filter @workspace/liquid-pset-signer run bundle` → `dist/index.html`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The PSET signer is a standalone single-file HTML deliverable (opens by double-click, air-gapped). It is intentionally NOT a Replit artifact/workflow — there is no server and no preview.
+- Signing engine is `lwk_wasm` (Liquid Wallet Kit). The WASM (~9.3 MiB) is base64-inlined and instantiated from in-memory bytes via the wasm-bindgen bundler glue, so the bundle makes zero runtime network calls. A strict CSP (`connect-src 'none'`) enforces this.
+- `lwk_wasm` 0.17.2's `Signer(mnemonic, network)` does NOT apply a BIP39 passphrase, and `psetDetails()` needs the full multisig descriptor. So signed-input counting + zero-match detection are done by a small in-house PSET binary parser that needs only the mnemonic; the optional descriptor enables an extra LWK-native cross-check.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+A pure "PSET in → signed PSET out" tool for Tetrapolar's escrow service key: paste a BIP39 mnemonic and a Liquid PSET, click Sign, copy back the PSET with TP's partial SIGHASH_ALL signature(s). It reports TP's fingerprint and the signed-input count, and errors loudly if no input carries TP's key-origin. It never finalizes, combines, broadcasts, blinds, or touches the network.
 
 ## User preferences
 

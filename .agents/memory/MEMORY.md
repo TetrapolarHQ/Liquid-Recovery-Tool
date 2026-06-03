@@ -1,0 +1,1 @@
+- [lwk_wasm single-file offline signer](lwk-wasm-singlefile.md) — lwk_wasm 0.17.2 constraints (no BIP39 passphrase, psetDetails needs descriptor) + how to base64-inline the WASM into one offline HTML, plus descriptor-free PSET parsing.

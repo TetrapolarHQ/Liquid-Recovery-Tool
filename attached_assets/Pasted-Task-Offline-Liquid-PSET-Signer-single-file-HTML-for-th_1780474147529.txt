@@ -1,0 +1,54 @@
+Task: Offline Liquid PSET Signer (single-file HTML) for the Tetrapolar service key
+Objective
+Build a single, self-contained HTML file that signs Liquid (Elements) PSETs offline using a BIP39 mnemonic. It is the signing tool for Tetrapolar's (TP) key in a 2-of-3 Liquid multisig escrow. The operator runs it on an air-gapped machine, pastes in a PSET, and gets back the same PSET with TP's signature added. Nothing more. Optimize for "minimal and it just works," not features.
+
+Background / where this fits
+Tetrapolar operates a Liquid (L-USDT) multisig escrow. Each deal has a 2-of-3 spending policy. When a dispute is resolved, TP co-signs alongside the winning party to release/refund funds.
+The escrow backend never holds TP's private key. It exposes an admin endpoint that accepts an already-signed PSET and stores TP's signature as one "part." A separate coordinator service then combines all parts, finalizes, and broadcasts.
+Therefore TP needs an external tool that takes the deal's current PSET, adds TP's partial signature, and returns it. This task is exactly that tool — a pure "PSET in → signed PSET out" box. It does not finalize, combine, broadcast, blind, derive addresses, or talk to any network.
+Engine
+Use lwk_wasm (Liquid Wallet Kit's WebAssembly bindings) as the signing engine. It is the canonical, well-tested Liquid signer and handles Elements confidential sighash correctly.
+Everything (JS + the WASM binary) must be bundled/inlined into one .html file (e.g. via a bundler with a single-file/inline plugin, WASM embedded as base64). The deliverable is one file that opens by double-click. No dev server, no CDN, no runtime network calls.
+What the tool must do
+Accept a BIP39 mnemonic (and optional passphrase) as input — TP's seed. Entered each session; never stored or persisted anywhere.
+Accept a Liquid PSET (base64) as input — pasted from the escrow admin panel.
+Construct an LWK software signer from the mnemonic on the Liquid mainnet network.
+Sign the PSET: the signer adds TP's partial ECDSA signature to every input whose embedded BIP32 key-origin matches TP's key (TP derives at coin-type 1776', i.e. path family m/48'/1776'/0'/2'/...). Signatures must be SIGHASH_ALL.
+Output the resulting signed PSET (base64) with a one-click copy.
+Report, after signing: TP's key fingerprint, and how many inputs were signed. If zero inputs matched TP's key, show a clear error/warning (this means the PSET does not carry TP's key-origin — see Risks). Do not silently return an unchanged PSET.
+How it works (operator flow)
+Operator opens the HTML file on an offline machine.
+Pastes/types the TP mnemonic.
+Pastes the deal's current PSET base64.
+Clicks Sign.
+Tool displays the signed PSET base64 + signed-input count; operator copies it and pastes it back into the escrow admin panel (which handles combine/finalize/broadcast).
+Inputs / outputs contract
+Input PSET: a fully-blinded, signable Liquid PSET produced by the escrow coordinator. By the time TP signs, all outputs are already blinded — the tool only adds partial signatures; it must not attempt blinding or modify outputs.
+Output PSET: the same PSET with TP's partial signature(s) attached, base64-encoded.
+The tool is stateless and order-independent: TP may sign before or after the other party. It only ever adds TP's own partial signature.
+UI (bare minimum)
+One field for mnemonic (+ optional passphrase).
+One textarea for input PSET.
+A Sign button.
+One read-only output area with a Copy button.
+A status/error line (signed-input count, fingerprint, or a clear failure message).
+No styling beyond what's needed to be usable.
+Acceptance criteria
+Opening the file with the machine offline (network physically disconnected) works end-to-end.
+Given a real coordinator dispute PSET and TP's correct mnemonic, the tool returns a signed PSET that — when combined with the counterparty's signature and finalized/broadcast by the coordinator — produces a valid on-chain transaction.
+Signatures are SIGHASH_ALL.
+The tool signs only inputs carrying TP's fingerprint and reports the count; it errors clearly when zero match.
+No mnemonic or PSET is written to disk, localStorage, or any persistent store; refreshing the page clears everything.
+No outbound network requests occur at runtime (verifiable in browser dev tools / via CSP).
+Out of scope (do not build)
+No finalize, combine, or broadcast.
+No address generation, balance lookups, UTXO fetching, or blinding.
+No Bitcoin support — Liquid only.
+No backend, no persistence, no multi-deal management, no auth.
+No hardware-wallet integration (a future Jade-based signer is a separate effort).
+Security requirements
+Intended to run only on an offline/air-gapped machine; include a visible reminder in the UI.
+Mnemonic lives in memory for the session only; cleared on reload; never logged.
+Single file with all assets inlined so it can be audited and carried to an offline machine without dependency resolution.
+Risk to flag to the engineer (the #1 failure mode)
+LWK signs based on the BIP32 key-origins embedded in each PSET input. If the input does not carry TP's key-origin (fingerprint + m/48'/1776'/0'/2'/... path), the signer adds nothing and returns the PSET unchanged. The tool must detect and surface this (zero-signed warning) rather than appear to succeed. Confirm against a real PSET early that TP's key-origin is present; if it is not, that is an upstream coordinator issue, not a bug in this tool.
