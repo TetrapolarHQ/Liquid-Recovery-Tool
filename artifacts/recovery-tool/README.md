@@ -15,7 +15,11 @@ transaction, both via a Liquid Esplora endpoint (default: Blockstream).
 1. **Load the escrow wallet** — paste the wallet descriptor or the wallet backup
    `.json`. The tool merges the external/internal chains into a single multipath
    descriptor and scans the Liquid network for funds, showing balance, UTXOs,
-   and transaction history.
+   and transaction history. It also shows the wallet's own deposit address: if
+   the wallet holds an asset like USDt but has no L-BTC, every Liquid transaction
+   pays its fee in L-BTC, so a small amount must be sent to this address (and
+   confirmed) before a sweep can be built. The tool warns prominently in that
+   case.
 2. **Build the sweep transaction** — enter the destination Liquid address. The
    tool builds an unsigned, blinded PSET that sweeps the entire wallet (every
    asset) to that address.

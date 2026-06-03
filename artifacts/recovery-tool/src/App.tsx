@@ -304,6 +304,51 @@ export default function App() {
                   </tbody>
                 </table>
 
+                {wallet.depositAddress && (
+                  <div
+                    className={
+                      wallet.needsLbtcForFees
+                        ? "banner banner-warn deposit"
+                        : "deposit"
+                    }
+                  >
+                    {wallet.needsLbtcForFees ? (
+                      <p>
+                        <strong>This wallet has no L-BTC for network fees.</strong>{" "}
+                        Every Liquid transaction pays its fee in L-BTC, so even to
+                        move out other assets (like USDt) the wallet needs a tiny
+                        amount of L-BTC first. Send a small amount of L-BTC (a few
+                        thousand sats is plenty) to the wallet's own deposit
+                        address below, wait for it to confirm, then scan again
+                        before building the sweep.
+                      </p>
+                    ) : (
+                      <p className="muted">
+                        Need to top up L-BTC for fees? This is the wallet's own
+                        deposit address — anything sent here can be swept out
+                        along with the rest.
+                      </p>
+                    )}
+                    <h3>Wallet deposit address</h3>
+                    <div className="address-box">
+                      <code className="mono break">
+                        {wallet.depositAddress}
+                      </code>
+                      <button
+                        type="button"
+                        className="copy-btn"
+                        onClick={() =>
+                          navigator.clipboard?.writeText(
+                            wallet.depositAddress ?? "",
+                          )
+                        }
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <h3>
                   Unspent outputs{" "}
                   <span className="muted">({wallet.utxos.length})</span>

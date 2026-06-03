@@ -57,6 +57,11 @@ export interface WalletState {
   utxos: Utxo[];
   txs: WalletTxView[];
   empty: boolean;
+  // A receive address for this escrow wallet. Used to top up L-BTC for fees
+  // when the wallet holds other assets (e.g. USDt) but no L-BTC.
+  depositAddress: string | null;
+  // True when the wallet holds a non-L-BTC asset but has no L-BTC to pay fees.
+  needsLbtcForFees: boolean;
 }
 
 // A single decoded output of the sweep transaction (an amount of one asset
@@ -207,11 +212,28 @@ function readState(): WalletState {
     };
   });
 
+  const policyAsset = session.network.policyAsset().toString();
+  const hasLbtc = balances.some(
+    (b) => b.asset === policyAsset && BigInt(b.raw) > 0n,
+  );
+  const hasOtherAsset = balances.some(
+    (b) => b.asset !== policyAsset && BigInt(b.raw) > 0n,
+  );
+
+  let depositAddress: string | null = null;
+  try {
+    depositAddress = wollet.address().address().toString();
+  } catch {
+    depositAddress = null;
+  }
+
   return {
     balances,
     utxos,
     txs,
     empty: balances.length === 0 && utxos.length === 0,
+    depositAddress,
+    needsLbtcForFees: hasOtherAsset && !hasLbtc,
   };
 }
 
