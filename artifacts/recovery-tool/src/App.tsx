@@ -80,7 +80,9 @@ function SweepSummary({ preview }: { preview: SweepPreview }) {
 
 export default function App() {
   const [busy, setBusy] = useState<Busy>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const [broadcastError, setBroadcastError] = useState<string | null>(null);
 
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [esplora, setEsplora] = useState("");
@@ -106,7 +108,9 @@ export default function App() {
   function resetAll() {
     clearSession();
     setBusy(null);
-    setError(null);
+    setScanError(null);
+    setBuildError(null);
+    setBroadcastError(null);
     setDescriptorInput("");
     setWallet(null);
     setDestination("");
@@ -120,7 +124,7 @@ export default function App() {
   }
 
   async function handleScan() {
-    setError(null);
+    setScanError(null);
     setBusy("scan");
     setWallet(null);
     try {
@@ -128,19 +132,20 @@ export default function App() {
       const state = await scanWallet(esploraUrl);
       setWallet(state);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setScanError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
   }
 
   function handleBuild() {
-    setError(null);
+    setBuildError(null);
     setBusy("build");
     setUnsignedPset("");
     setPreview(null);
     setConfirmed(false);
     setTxid("");
+    setBroadcastError(null);
     try {
       const parsedFee = feeRate.trim() ? Number(feeRate.trim()) : undefined;
       if (parsedFee !== undefined && (Number.isNaN(parsedFee) || parsedFee <= 0)) {
@@ -150,21 +155,21 @@ export default function App() {
       setUnsignedPset(pset);
       setPreview(previewSweep(pset));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setBuildError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
   }
 
   async function handleBroadcast() {
-    setError(null);
+    setBroadcastError(null);
     setBusy("broadcast");
     setTxid("");
     try {
       const id = await combineAndBroadcast(signedA, signedB, esploraUrl);
       setTxid(id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setBroadcastError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
@@ -192,12 +197,6 @@ export default function App() {
         needed. Everything runs in your browser; nothing is saved. Signing always
         happens offline in a separate downloadable tool.
       </section>
-
-      {error && (
-        <div className="banner banner-error" role="alert">
-          {error}
-        </div>
-      )}
 
       {/* STEP 1 */}
       <section className="card">
@@ -273,6 +272,12 @@ export default function App() {
             <span className="hint">This can take 20–40 seconds.</span>
           )}
         </div>
+
+        {scanError && (
+          <div className="banner banner-error" role="alert">
+            {scanError}
+          </div>
+        )}
 
         {wallet && (
           <div className="results">
@@ -472,6 +477,12 @@ export default function App() {
           </button>
         </div>
 
+        {buildError && (
+          <div className="banner banner-error" role="alert">
+            {buildError}
+          </div>
+        )}
+
         {unsignedPset && (
           <div className="results">
             {preview && (
@@ -618,6 +629,12 @@ export default function App() {
             )}
           </button>
         </div>
+
+        {broadcastError && (
+          <div className="banner banner-error" role="alert">
+            {broadcastError}
+          </div>
+        )}
 
         {txid && (
           <div className="banner banner-success">
