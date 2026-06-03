@@ -59,6 +59,26 @@ export interface WalletState {
   empty: boolean;
 }
 
+// A single decoded output of the sweep transaction (an amount of one asset
+// leaving the wallet to the destination address).
+export interface PreviewRecipient {
+  asset: string;
+  ticker: string;
+  amount: string;
+  raw: string;
+  address: string | null;
+}
+
+// A plain-language, decoded summary of exactly what the sweep PSET will do,
+// shown to the user before the irreversible broadcast.
+export interface SweepPreview {
+  recipients: PreviewRecipient[];
+  feeAsset: string;
+  feeTicker: string;
+  fee: string;
+  feeRaw: string;
+}
+
 interface Session {
   lwk: Lwk;
   network: ReturnType<Lwk["Network"]["mainnet"]>;
@@ -264,6 +284,57 @@ export function buildSweepPset(
   // really sign it, and so signatures are merged onto OUR transaction.
   session.sweepPset = pset;
   return pset;
+}
+
+// Decode a sweep PSET into a plain-language summary: every amount/asset leaving
+// the wallet, its destination address, and the network fee. Defaults to the
+// unsigned sweep built in step 2 so it can be shown both right after building
+// and again, unchanged, before the irreversible broadcast.
+export function previewSweep(pset?: string): SweepPreview {
+  if (!session) throw new Error("Import a descriptor first.");
+  const { lwk, wollet, network } = session;
+
+  const base64 = pset ?? session.sweepPset;
+  if (!base64) {
+    throw new Error("Build the sweep transaction in step 2 first.");
+  }
+
+  let details: ReturnType<InstanceType<Lwk["Wollet"]>["psetDetails"]>;
+  try {
+    const parsed = new lwk.Pset(base64);
+    details = wollet.psetDetails(parsed);
+  } catch (e) {
+    throw new Error(
+      `Could not decode the sweep transaction for preview: ${errMessage(e)}`,
+    );
+  }
+
+  const balance = details.balance();
+
+  const recipients: PreviewRecipient[] = balance.recipients().map((r) => {
+    const assetId = r.asset();
+    const asset = assetId ? assetId.toString() : "";
+    const value = r.value();
+    const addr = r.address();
+    return {
+      asset,
+      ticker: asset ? assetTicker(asset) : "unknown",
+      raw: value === undefined ? "" : value.toString(),
+      amount: value === undefined ? "(confidential)" : formatAmount(value, asset),
+      address: addr ? addr.toString() : null,
+    };
+  });
+
+  const policyAsset = network.policyAsset().toString();
+  const feeRaw = balance.fee();
+
+  return {
+    recipients,
+    feeAsset: policyAsset,
+    feeTicker: assetTicker(policyAsset),
+    feeRaw: feeRaw.toString(),
+    fee: formatAmount(feeRaw, policyAsset),
+  };
 }
 
 // Combine two separately-signed PSETs, finalize, and broadcast. Returns txid.

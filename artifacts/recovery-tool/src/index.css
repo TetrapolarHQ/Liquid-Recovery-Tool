@@ -406,6 +406,56 @@ input:disabled {
   margin: 6px 0;
 }
 
+.summary {
+  margin: 8px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.summary .data {
+  font-size: 0.88rem;
+}
+
+.summary .data td {
+  vertical-align: middle;
+}
+
+.summary .fee-row td {
+  border-bottom: none;
+  font-size: 0.82rem;
+}
+
+.confirm-box {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--callout-bg, rgba(255, 255, 255, 0.02));
+}
+
+.confirm-box h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.confirm-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.confirm-check input {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 .foot {
   margin-top: 32px;
   padding-top: 18px;

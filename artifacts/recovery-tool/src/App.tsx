@@ -3,9 +3,11 @@ import {
   importDescriptor,
   scanWallet,
   buildSweepPset,
+  previewSweep,
   combineAndBroadcast,
   clearSession,
   type WalletState,
+  type SweepPreview,
 } from "./lib/recovery";
 
 const SIGNER_URL = `${import.meta.env.BASE_URL}offline-signer.html`;
@@ -38,6 +40,44 @@ function CopyButton({ value, label }: { value: string; label?: string }) {
   );
 }
 
+function SweepSummary({ preview }: { preview: SweepPreview }) {
+  return (
+    <div className="summary">
+      <table className="data">
+        <thead>
+          <tr>
+            <th>Sending</th>
+            <th className="num">Amount</th>
+            <th>To address</th>
+          </tr>
+        </thead>
+        <tbody>
+          {preview.recipients.map((r, i) => (
+            <tr key={`${r.asset}-${i}`}>
+              <td>
+                <span className="ticker">{r.ticker}</span>
+              </td>
+              <td className="num mono">{r.amount}</td>
+              <td className="mono ellipsis">
+                {r.address ?? <span className="muted">(unknown)</span>}
+              </td>
+            </tr>
+          ))}
+          <tr className="fee-row">
+            <td>
+              <span className="muted">Network fee</span>
+            </td>
+            <td className="num mono">
+              {preview.fee} {preview.feeTicker}
+            </td>
+            <td className="muted">paid to Liquid miners</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function App() {
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,10 +93,12 @@ export default function App() {
   const [destination, setDestination] = useState("");
   const [feeRate, setFeeRate] = useState("");
   const [unsignedPset, setUnsignedPset] = useState("");
+  const [preview, setPreview] = useState<SweepPreview | null>(null);
 
   // Step 4
   const [signedA, setSignedA] = useState("");
   const [signedB, setSignedB] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const [txid, setTxid] = useState("");
 
   const esploraUrl = esplora.trim() || undefined;
@@ -70,8 +112,10 @@ export default function App() {
     setDestination("");
     setFeeRate("");
     setUnsignedPset("");
+    setPreview(null);
     setSignedA("");
     setSignedB("");
+    setConfirmed(false);
     setTxid("");
   }
 
@@ -94,6 +138,9 @@ export default function App() {
     setError(null);
     setBusy("build");
     setUnsignedPset("");
+    setPreview(null);
+    setConfirmed(false);
+    setTxid("");
     try {
       const parsedFee = feeRate.trim() ? Number(feeRate.trim()) : undefined;
       if (parsedFee !== undefined && (Number.isNaN(parsedFee) || parsedFee <= 0)) {
@@ -101,6 +148,7 @@ export default function App() {
       }
       const pset = buildSweepPset(destination, parsedFee);
       setUnsignedPset(pset);
+      setPreview(previewSweep(pset));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -381,6 +429,17 @@ export default function App() {
 
         {unsignedPset && (
           <div className="results">
+            {preview && (
+              <>
+                <h3>Review what this transaction will do</h3>
+                <p className="muted">
+                  This is decoded from the transaction itself. Check the amounts
+                  and the destination address carefully — once broadcast, it
+                  cannot be undone.
+                </p>
+                <SweepSummary preview={preview} />
+              </>
+            )}
             <div className="row-between">
               <h3>Unsigned transaction (PSET)</h3>
               <CopyButton value={unsignedPset} label="Copy PSET" />
@@ -470,12 +529,38 @@ export default function App() {
           disabled={!unsignedPset}
         />
 
+        {preview && (
+          <div className="confirm-box">
+            <h3>Confirm before broadcasting</h3>
+            <p className="muted">
+              This is final and cannot be reversed. The transaction will send:
+            </p>
+            <SweepSummary preview={preview} />
+            <label className="confirm-check">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                disabled={!unsignedPset}
+              />
+              <span>
+                I have checked the amounts and destination address above and want
+                to broadcast this transaction.
+              </span>
+            </label>
+          </div>
+        )}
+
         <div className="actions">
           <button
             type="button"
             className="btn btn-primary"
             disabled={
-              busy !== null || !unsignedPset || !signedA.trim() || !signedB.trim()
+              busy !== null ||
+              !unsignedPset ||
+              !signedA.trim() ||
+              !signedB.trim() ||
+              !confirmed
             }
             onClick={handleBroadcast}
           >

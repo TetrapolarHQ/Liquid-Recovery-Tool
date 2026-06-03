@@ -47,4 +47,9 @@ Verified end-to-end in a real browser (wasm load + live scan).
   (BIP-370 id) differs from the template's. uniqueId is stable across signed copies
   of the same tx but changes if any input/output differs, so this blocks a
   stale/substituted/malicious transaction from being broadcast.
+- **Decode a sweep PSET for a human preview:** `wollet.psetDetails(new Pset(b64)).balance()`
+  → `.recipients()` gives the outputs leaving the wallet, each with `.asset()` /
+  `.value()` (bigint|undefined) / `.address()` (Address|undefined); `.fee()` gives
+  the network fee (policy asset). Self-built sweeps retain the explicit amounts so
+  values resolve. Show this both after build and again (unchanged) before broadcast.
 - L-BTC policy asset id = `6f0279...526d`; L-USDT = `ce0919...7bd2` (both 8 decimals).
