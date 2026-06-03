@@ -1,0 +1,70 @@
+name: Deploy recovery tool to GitHub Pages
+
+# Builds the static recovery-tool web app and publishes it to GitHub Pages.
+# Enable it once under: Settings → Pages → Build and deployment → Source:
+# "GitHub Actions". Every push to main then redeploys.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one in-flight deployment; newer pushes supersede older ones.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Rebuild the single-file offline signer from source and refresh the copy
+      # bundled into the recovery tool, so the deployed signer can never silently
+      # drift from tools/liquid-pset-signer.
+      - name: Build and bundle the offline signer
+        run: |
+          pnpm --filter @workspace/liquid-pset-signer run bundle
+          cp tools/liquid-pset-signer/dist/index.html \
+             artifacts/recovery-tool/public/offline-signer.html
+
+      # A GitHub Pages project site is served from /<repo-name>/, so the app
+      # must be built with that base path. github.event.repository.name yields
+      # the repo name automatically.
+      - name: Build recovery tool
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: pnpm --filter @workspace/recovery-tool run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: artifacts/recovery-tool/dist/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

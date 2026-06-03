@@ -1,0 +1,36 @@
+name: CI
+
+# Type-checks the workspace and verifies the recovery tool builds under a
+# project-site base path, so breakages are caught before they reach main.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run typecheck
+
+      - name: Build recovery tool (subpath base)
+        env:
+          BASE_PATH: /ci-test/
+        run: pnpm --filter @workspace/recovery-tool run build
+
+      - name: Bundle offline signer
+        run: pnpm --filter @workspace/liquid-pset-signer run bundle
