@@ -1,0 +1,12 @@
+{
+  "label": "liquid_wallet_1_2_cltv3913324_miniscript",
+  "network": "main",
+  "policy": {
+    "type": "multisig",
+    "sortedmulti": false,
+    "m": 2,
+    "n": 3
+  },
+  "descriptor": "ct(elip151,elwsh(or_d(multi(2,[9E9D1CED/48h/1776h/0h/2h]xpub6EaKv19E9zAAMweKNSuQbNcz2HBynLebMC6NLKmR2rUaYhL2mjbS6uzMgdHiGFtpU2TPkw2hNWFri48YC699mNVqmkNJveTWkoqa4h4pd9x/0/*,[B694C16E/48h/1776h/0h/2h]xpub6EboN7D4dHSB4ehzSbaEvNrYjznGguMUEE3PAyd4KudcRkBGhwWpH4FMBmC4EQc7fMGQ9LT7zSZT8kim6RJLdyjCCME29KjRsS4sreHEwGt/0/*),and_v(v:multi(2,[9E9D1CED/48h/1776h/1h/2h]xpub6EWWG5egRBMJVhZZGQ5Z8twRdg9brXJAKpqhURJmaq52WCovKGdjhxGNR1PLx7qnMFTqoaDBhtwLkc8unpvsAQmXYG8bLisWPy88Rt7Mw3P/0/*,[B694C16E/48h/1776h/1h/2h]xpub6F3sctT7ogR1FuAB83mdc7L1zqEGDLJUV4PirhJUGLEBDHMMaBJVzhoAhdbEacVukgSPYQYZsNLSUU1ppsvmUnU7LXhWVZDXxpVDPho92SU/0/*,[C464EC10/48h/1776h/0h/2h]xpub6E8qwuRDcqGcZvGZXhq9pCAvC2RxnKg5FbNKRaTgKz2wzaugXB2fHTBDy1Si3NyN7aANwQssdFL6admtSmAunkj3wTCqQPhc12qE5Lei5Cr/0/*),after(3913324)))))",
+  "change_descriptor": "ct(elip151,elwsh(or_d(multi(2,[9E9D1CED/48h/1776h/0h/2h]xpub6EaKv19E9zAAMweKNSuQbNcz2HBynLebMC6NLKmR2rUaYhL2mjbS6uzMgdHiGFtpU2TPkw2hNWFri48YC699mNVqmkNJveTWkoqa4h4pd9x/1/*,[B694C16E/48h/1776h/0h/2h]xpub6EboN7D4dHSB4ehzSbaEvNrYjznGguMUEE3PAyd4KudcRkBGhwWpH4FMBmC4EQc7fMGQ9LT7zSZT8kim6RJLdyjCCME29KjRsS4sreHEwGt/1/*),and_v(v:multi(2,[9E9D1CED/48h/1776h/1h/2h]xpub6EWWG5egRBMJVhZZGQ5Z8twRdg9brXJAKpqhURJmaq52WCovKGdjhxGNR1PLx7qnMFTqoaDBhtwLkc8unpvsAQmXYG8bLisWPy88Rt7Mw3P/1/*,[B694C16E/48h/1776h/1h/2h]xpub6F3sctT7ogR1FuAB83mdc7L1zqEGDLJUV4PirhJUGLEBDHMMaBJVzhoAhdbEacVukgSPYQYZsNLSUU1ppsvmUnU7LXhWVZDXxpVDPho92SU/1/*,[C464EC10/48h/1776h/0h/2h]xpub6E8qwuRDcqGcZvGZXhq9pCAvC2RxnKg5FbNKRaTgKz2wzaugXB2fHTBDy1Si3NyN7aANwQssdFL6admtSmAunkj3wTCqQPhc12qE5Lei5Cr/1/*),after(3913324)))))"
+}
