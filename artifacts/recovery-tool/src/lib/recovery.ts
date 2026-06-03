@@ -96,7 +96,7 @@ interface Session {
 
 let session: Session | null = null;
 
-function errMessage(e: unknown): string {
+export function errMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
   if (typeof e === "string") return e;
   try {
@@ -104,6 +104,39 @@ function errMessage(e: unknown): string {
   } catch {
     return "unknown error";
   }
+}
+
+// Every operation past import needs a loaded wallet. Centralise the guard so the
+// "import first" message and the non-null narrowing live in one place.
+function requireSession(): Session {
+  if (!session) throw new Error("Import a descriptor first.");
+  return session;
+}
+
+// Parse one pasted signed PSET and prove it is a signed copy of the sweep we
+// built in step 2. The BIP-370 unique id is identical across signed copies of
+// the same transaction but changes if any input or output differs, so this
+// refuses to broadcast anything that is not our own sweep. `ordinal` ("first" /
+// "second") is woven into the error so the user knows which box to fix.
+function parseMatchingSignedPset(
+  lwk: Lwk,
+  base64: string,
+  expectedId: string,
+  ordinal: "first" | "second",
+): InstanceType<Lwk["Pset"]> {
+  const Ordinal = ordinal[0].toUpperCase() + ordinal.slice(1);
+  let pset: InstanceType<Lwk["Pset"]>;
+  try {
+    pset = new lwk.Pset(base64);
+  } catch (e) {
+    throw new Error(`${Ordinal} signed PSET is not valid: ${errMessage(e)}`);
+  }
+  if (pset.uniqueId().toString() !== expectedId) {
+    throw new Error(
+      `The ${ordinal} signed PSET does not match the sweep you built in step 2. Only paste PSETs that were signed from this tool's downloaded transaction.`,
+    );
+  }
+  return pset;
 }
 
 // Accepts either a raw output descriptor or a wallet-backup JSON blob, and
@@ -167,8 +200,7 @@ export async function importDescriptor(input: string): Promise<string> {
 }
 
 function makeClient(esploraUrl?: string) {
-  if (!session) throw new Error("Import a descriptor first.");
-  const { lwk, network } = session;
+  const { lwk, network } = requireSession();
   const url = esploraUrl?.trim();
   if (url) {
     return new lwk.EsploraClient(network, url, false, 4, false);
@@ -177,8 +209,8 @@ function makeClient(esploraUrl?: string) {
 }
 
 function readState(): WalletState {
-  if (!session) throw new Error("Import a descriptor first.");
-  const { wollet } = session;
+  const s = requireSession();
+  const { wollet } = s;
 
   const balanceRaw = wollet.balance().toJSON() as Record<string, string>;
   const balances: AssetBalance[] = Object.entries(balanceRaw).map(
@@ -212,7 +244,7 @@ function readState(): WalletState {
     };
   });
 
-  const policyAsset = session.network.policyAsset().toString();
+  const policyAsset = s.network.policyAsset().toString();
   const hasLbtc = balances.some(
     (b) => b.asset === policyAsset && BigInt(b.raw) > 0n,
   );
@@ -239,17 +271,17 @@ function readState(): WalletState {
 
 // Scan the blockchain for the wallet's funds and return its current state.
 export async function scanWallet(esploraUrl?: string): Promise<WalletState> {
-  if (!session) throw new Error("Import a descriptor first.");
+  const s = requireSession();
   const client = makeClient(esploraUrl);
   let update: Awaited<ReturnType<typeof client.fullScan>>;
   try {
-    update = await client.fullScan(session.wollet);
+    update = await client.fullScan(s.wollet);
   } catch (e) {
     throw new Error(
       `Could not reach the Liquid network to scan: ${errMessage(e)}`,
     );
   }
-  if (update) session.wollet.applyUpdate(update);
+  if (update) s.wollet.applyUpdate(update);
   return readState();
 }
 
@@ -259,8 +291,8 @@ export function buildSweepPset(
   destination: string,
   feeRate?: number,
 ): string {
-  if (!session) throw new Error("Import a descriptor first.");
-  const { lwk, network, wollet } = session;
+  const s = requireSession();
+  const { lwk, network, wollet } = s;
 
   const dest = destination.trim();
   if (!dest) throw new Error("Enter the destination address.");
@@ -304,7 +336,7 @@ export function buildSweepPset(
 
   // Remember this exact unsigned sweep so step 4 can verify the signed PSETs
   // really sign it, and so signatures are merged onto OUR transaction.
-  session.sweepPset = pset;
+  s.sweepPset = pset;
   return pset;
 }
 
@@ -313,10 +345,10 @@ export function buildSweepPset(
 // unsigned sweep built in step 2 so it can be shown both right after building
 // and again, unchanged, before the irreversible broadcast.
 export function previewSweep(pset?: string): SweepPreview {
-  if (!session) throw new Error("Import a descriptor first.");
-  const { lwk, wollet, network } = session;
+  const s = requireSession();
+  const { lwk, wollet, network } = s;
 
-  const base64 = pset ?? session.sweepPset;
+  const base64 = pset ?? s.sweepPset;
   if (!base64) {
     throw new Error("Build the sweep transaction in step 2 first.");
   }
@@ -365,10 +397,10 @@ export async function combineAndBroadcast(
   signedB: string,
   esploraUrl?: string,
 ): Promise<string> {
-  if (!session) throw new Error("Import a descriptor first.");
-  const { lwk, wollet } = session;
+  const s = requireSession();
+  const { lwk, wollet } = s;
 
-  if (!session.sweepPset) {
+  if (!s.sweepPset) {
     throw new Error(
       "Build the sweep transaction in step 2 before broadcasting.",
     );
@@ -382,35 +414,11 @@ export async function combineAndBroadcast(
 
   // Start from the exact unsigned sweep we built. Signatures will be merged onto
   // THIS transaction, so what gets broadcast is guaranteed to be our sweep.
-  const template = new lwk.Pset(session.sweepPset);
+  const template = new lwk.Pset(s.sweepPset);
   const expectedId = template.uniqueId().toString();
 
-  let psetA: InstanceType<Lwk["Pset"]>;
-  let psetB: InstanceType<Lwk["Pset"]>;
-  try {
-    psetA = new lwk.Pset(a);
-  } catch (e) {
-    throw new Error(`First signed PSET is not valid: ${errMessage(e)}`);
-  }
-  try {
-    psetB = new lwk.Pset(b);
-  } catch (e) {
-    throw new Error(`Second signed PSET is not valid: ${errMessage(e)}`);
-  }
-
-  // Refuse to broadcast anything that is not a signed copy of the sweep built in
-  // step 2. The BIP-370 unique id matches across signed copies of the same
-  // transaction but changes if any input or output differs.
-  if (psetA.uniqueId().toString() !== expectedId) {
-    throw new Error(
-      "The first signed PSET does not match the sweep you built in step 2. Only paste PSETs that were signed from this tool's downloaded transaction.",
-    );
-  }
-  if (psetB.uniqueId().toString() !== expectedId) {
-    throw new Error(
-      "The second signed PSET does not match the sweep you built in step 2. Only paste PSETs that were signed from this tool's downloaded transaction.",
-    );
-  }
+  const psetA = parseMatchingSignedPset(lwk, a, expectedId, "first");
+  const psetB = parseMatchingSignedPset(lwk, b, expectedId, "second");
 
   template.combine(psetA);
   template.combine(psetB);
@@ -431,10 +439,6 @@ export async function combineAndBroadcast(
   } catch (e) {
     throw new Error(`Broadcast failed: ${errMessage(e)}`);
   }
-}
-
-export function hasSession(): boolean {
-  return session !== null;
 }
 
 export function clearSession(): void {

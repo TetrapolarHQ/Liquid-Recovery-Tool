@@ -6,6 +6,7 @@ import {
   previewSweep,
   combineAndBroadcast,
   clearSession,
+  errMessage,
   type WalletState,
   type SweepPreview,
 } from "./lib/recovery";
@@ -132,7 +133,7 @@ export default function App() {
       const state = await scanWallet(esploraUrl);
       setWallet(state);
     } catch (e) {
-      setScanError(e instanceof Error ? e.message : String(e));
+      setScanError(errMessage(e));
     } finally {
       setBusy(null);
     }
@@ -155,7 +156,7 @@ export default function App() {
       setUnsignedPset(pset);
       setPreview(previewSweep(pset));
     } catch (e) {
-      setBuildError(e instanceof Error ? e.message : String(e));
+      setBuildError(errMessage(e));
     } finally {
       setBusy(null);
     }
@@ -169,7 +170,7 @@ export default function App() {
       const id = await combineAndBroadcast(signedA, signedB, esploraUrl);
       setTxid(id);
     } catch (e) {
-      setBroadcastError(e instanceof Error ? e.message : String(e));
+      setBroadcastError(errMessage(e));
     } finally {
       setBusy(null);
     }
@@ -339,17 +340,7 @@ export default function App() {
                       <code className="mono break">
                         {wallet.depositAddress}
                       </code>
-                      <button
-                        type="button"
-                        className="copy-btn"
-                        onClick={() =>
-                          navigator.clipboard?.writeText(
-                            wallet.depositAddress ?? "",
-                          )
-                        }
-                      >
-                        Copy
-                      </button>
+                      <CopyButton value={wallet.depositAddress} />
                     </div>
                   </div>
                 )}
